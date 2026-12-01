@@ -26,10 +26,11 @@ export type Guest = {
   created_at: string;
 };
 
-export type HostResponse = "coming" | "delayed" | "unavailable";
+export type HostResponse = "coming" | "come_in" | "delayed" | "unavailable";
 
 export const HOST_RESPONSE_LABELS: Record<HostResponse, string> = {
   coming: "Coming now",
+  come_in: "Send them in",
   delayed: "Needs a few minutes",
   unavailable: "Can't meet",
 };
@@ -191,6 +192,21 @@ function saveLocalGuests(guests: Guest[]) {
   window.localStorage.setItem(STORAGE_KEY, JSON.stringify(guests));
 }
 
+// Company the signed-in user is working in. Row-level security already blocks other companies, but a
+// person can legitimately belong to two (their own company plus another's reception desk), so every
+// dashboard list is narrowed to one company. Platform admins keep the all-companies view.
+let scopeCache: { userId: string; ownerId: string | null } | null = null;
+
+async function companyScope(client: NonNullable<ReturnType<typeof getSupabase>>): Promise<string | null> {
+  const userId = (await client.auth.getSession()).data.session?.user.id;
+  if (!userId) return null;
+  if (scopeCache?.userId === userId) return scopeCache.ownerId;
+  const workspace = await getReceptionWorkspace();
+  const ownerId = workspace.role === "admin" || workspace.role === "reception" ? workspace.owner_id : null;
+  scopeCache = { userId, ownerId };
+  return ownerId;
+}
+
 export async function listGuests(period: VisitorReportPeriod = "daily"): Promise<Guest[]> {
   const client = getSupabase();
   const { start, end } = getReportRange(period);
@@ -201,12 +217,14 @@ export async function listGuests(period: VisitorReportPeriod = "daily"): Promise
       .sort((first, second) => second.created_at.localeCompare(first.created_at));
   }
 
-  const { data, error } = await client
+  const ownerId = await companyScope(client);
+  let request = client
     .from("guests")
     .select("id, name, email, phone, company, host_name, host_id, purpose, status, checked_in_at, checked_out_at, checkout_method, host_notified_at, host_response, host_response_note, host_response_at, created_at")
     .gte("created_at", start)
-    .lt("created_at", end)
-    .order("created_at", { ascending: false });
+    .lt("created_at", end);
+  if (ownerId) request = request.eq("owner_id", ownerId);
+  const { data, error } = await request.order("created_at", { ascending: false });
 
   if (error) throw error;
   return data as Guest[];
@@ -225,12 +243,15 @@ export async function listGuestsInRange(start: string, end: string): Promise<Gue
   // Page through the results: Supabase returns at most 1000 rows per request.
   const pageSize = 1000;
   const guests: Guest[] = [];
+  const ownerId = await companyScope(client);
   for (let from = 0; ; from += pageSize) {
-    const { data, error } = await client
+    let request = client
       .from("guests")
       .select("id, name, email, phone, company, host_name, host_id, purpose, status, checked_in_at, checked_out_at, checkout_method, host_notified_at, host_response, host_response_note, host_response_at, created_at")
       .gte("created_at", start)
-      .lt("created_at", end)
+      .lt("created_at", end);
+    if (ownerId) request = request.eq("owner_id", ownerId);
+    const { data, error } = await request
       .order("created_at", { ascending: true })
       .order("id", { ascending: true })
       .range(from, from + pageSize - 1);
@@ -375,7 +396,7 @@ export async function registerVisitor(
   };
 }
 
-export type VisitStatus = Pick<Guest, "name" | "company" | "host_name" | "status" | "checked_in_at" | "checked_out_at"> & { company_name: string };
+export type VisitStatus = Pick<Guest, "name" | "company" | "host_name" | "status" | "checked_in_at" | "checked_out_at"> & { company_name: string; logo_url?: string | null };
 
 export async function getVisitStatus(visitToken: string): Promise<VisitStatus | null> {
   const client = getSupabase();
@@ -424,11 +445,13 @@ function loadLocalHosts(): EmployeeHost[] {
 export async function listEmployeeHosts(): Promise<EmployeeHost[]> {
   const client = getSupabase();
   if (!client) return loadLocalHosts();
-  const { data, error } = await client
+  const ownerId = await companyScope(client);
+  let request = client
     .from("employee_hosts")
     .select("id, name, email, created_at")
-    .eq("active", true)
-    .order("name");
+    .eq("active", true);
+  if (ownerId) request = request.eq("owner_id", ownerId);
+  const { data, error } = await request.order("name");
   if (error) throw error;
   return data as EmployeeHost[];
 }
@@ -582,18 +605,79 @@ export async function approveDemoGuest(id: string): Promise<void> {
     : item));
 }
 
-export async function getReceptionCompanyName(receptionToken: string): Promise<string | null> {
+export type ReceptionCompany = { company_name: string; logo_url: string | null };
+
+// Public: what the QR check-in page shows at the top. Null = the QR code belongs to no company.
+export async function getReceptionCompany(receptionToken: string): Promise<ReceptionCompany | null> {
   const client = getSupabase();
   if (client) {
     const { data, error } = await client.rpc("get_reception_company_by_qr", {
       reception_token: receptionToken,
     });
     if (error) throw error;
-    return typeof data?.[0]?.company_name === "string" ? data[0].company_name : null;
+    const row = data?.[0] as { company_name?: unknown; logo_url?: unknown } | undefined;
+    if (typeof row?.company_name !== "string") return null;
+    return { company_name: row.company_name, logo_url: typeof row.logo_url === "string" ? row.logo_url : null };
   }
 
   const workspace = await getReceptionWorkspace();
-  return workspace.reception_token === receptionToken ? workspace.company_name : null;
+  return workspace.reception_token === receptionToken ? { company_name: workspace.company_name, logo_url: null } : null;
+}
+
+const LOGO_BUCKET = "company-logos";
+const LOGO_TYPES: Record<string, string> = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp" };
+export const LOGO_MAX_BYTES = 1024 * 1024;
+
+async function adminUserId(client: NonNullable<ReturnType<typeof getSupabase>>): Promise<string> {
+  const userId = (await client.auth.getSession()).data.session?.user.id;
+  if (!userId) throw new Error("Sign in again to change the company logo.");
+  return userId;
+}
+
+// The signed-in admin's own logo. Null when none is set (or the logo column isn't deployed yet).
+export async function getCompanyLogoUrl(): Promise<string | null> {
+  const client = getSupabase();
+  if (!client) return null;
+  const userId = await adminUserId(client);
+  const { data, error } = await client.from("workspaces").select("logo_url").eq("owner_id", userId).maybeSingle();
+  if (error) return null;
+  return typeof data?.logo_url === "string" ? data.logo_url : null;
+}
+
+async function removeOtherLogos(client: NonNullable<ReturnType<typeof getSupabase>>, userId: string, keep?: string) {
+  const { data } = await client.storage.from(LOGO_BUCKET).list(userId);
+  const stale = (data ?? []).map((file) => `${userId}/${file.name}`).filter((path) => path !== keep);
+  if (stale.length) await client.storage.from(LOGO_BUCKET).remove(stale);
+}
+
+// Uploads into the admin's own folder (storage rules refuse any other), then points the workspace at it.
+export async function uploadCompanyLogo(file: File): Promise<string> {
+  const client = getSupabase();
+  if (!client) throw new Error("Company logos need Supabase. They are not available in demo mode.");
+  const extension = LOGO_TYPES[file.type];
+  if (!extension) throw new Error("Use a PNG, JPG or WebP image.");
+  if (file.size > LOGO_MAX_BYTES) throw new Error("The logo must be 1 MB or smaller.");
+  const userId = await adminUserId(client);
+  const path = `${userId}/logo-${Date.now()}.${extension}`;
+  const { error: uploadError } = await client.storage.from(LOGO_BUCKET).upload(path, file, { contentType: file.type, upsert: false });
+  if (uploadError) throw new Error(`Unable to upload the logo: ${uploadError.message}`);
+  const url = client.storage.from(LOGO_BUCKET).getPublicUrl(path).data.publicUrl;
+  const { error: saveError } = await client.from("workspaces").update({ logo_url: url }).eq("owner_id", userId);
+  if (saveError) {
+    await client.storage.from(LOGO_BUCKET).remove([path]);
+    throw new Error(`Unable to save the logo: ${saveError.message}`);
+  }
+  await removeOtherLogos(client, userId, path);
+  return url;
+}
+
+export async function removeCompanyLogo(): Promise<void> {
+  const client = getSupabase();
+  if (!client) return;
+  const userId = await adminUserId(client);
+  const { error } = await client.from("workspaces").update({ logo_url: null }).eq("owner_id", userId);
+  if (error) throw new Error(`Unable to remove the logo: ${error.message}`);
+  await removeOtherLogos(client, userId);
 }
 
 export type Workspace = {
@@ -650,6 +734,7 @@ export type HostResponseVisit = {
   host_response: HostResponse | null;
   host_response_note: string | null;
   host_response_at: string | null;
+  company_logo_url?: string | null;
 };
 
 // Public: the host opens this from the link in their arrival email. The token is the capability.

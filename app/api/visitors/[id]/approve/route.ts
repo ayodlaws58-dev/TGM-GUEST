@@ -101,6 +101,11 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     .single();
   if (companyResult.error) return jsonError(`Visitor approved, but the company name could not be loaded: ${companyResult.error.message}`, 500);
 
+  // The logo column arrives with the branding migration; until then the email simply has no logo.
+  let logoUrl: string | null = null;
+  const logoResult = await client.from("workspaces").select("logo_url").eq("owner_id", visitor.owner_id).maybeSingle();
+  if (!logoResult.error && typeof logoResult.data?.logo_url === "string") logoUrl = logoResult.data.logo_url;
+
   // Try to get CC emails if the field exists
   let ccEmails: string[] | undefined;
   try {
@@ -119,7 +124,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   // Links let the host tell reception whether they can meet. Each opens a confirmation page
   // (not a one-click GET write), so email link scanners cannot answer on the host's behalf.
   const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || new URL(request.url).origin).replace(/\/+$/, "");
-  const responseUrl = (answer: "coming" | "delayed" | "unavailable") =>
+  const responseUrl = (answer: "coming" | "come_in" | "delayed" | "unavailable") =>
     `${siteUrl}/host-response/${encodeURIComponent(visitor.host_response_token)}?answer=${answer}`;
   const arrivalTime = new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Lagos", dateStyle: "medium", timeStyle: "short" }).format(new Date());
   const companyName = companyResult.data.company_name;
@@ -130,7 +135,9 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     purpose: visitor.purpose,
     checkInTime: arrivalTime,
     companyName,
+    logoUrl,
     responseYesUrl: responseUrl("coming"),
+    responseComeInUrl: responseUrl("come_in"),
     responseMaybeUrl: responseUrl("delayed"),
     responseNoUrl: responseUrl("unavailable"),
   });

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Image from "next/image";
+import CompanyBrand from "../../components/CompanyBrand";
 import {
   getHostResponseVisit,
   HOST_RESPONSE_LABELS,
@@ -12,12 +12,13 @@ import {
 
 const CHOICES: { value: HostResponse; label: string; hint: string }[] = [
   { value: "coming", label: "Yes, coming now", hint: "Reception will let your visitor know you're on your way." },
+  { value: "come_in", label: "They can come in", hint: "Reception will send your visitor through to you." },
   { value: "delayed", label: "Need a few minutes", hint: "Reception will ask your visitor to wait." },
   { value: "unavailable", label: "I can't meet", hint: "Reception will tell your visitor and can rearrange." },
 ];
 
 function isHostResponse(value: string | null): value is HostResponse {
-  return value === "coming" || value === "delayed" || value === "unavailable";
+  return value === "coming" || value === "come_in" || value === "delayed" || value === "unavailable";
 }
 
 export default function HostResponsePage({ params }: { params: Promise<{ token: string }> }) {
@@ -73,7 +74,7 @@ export default function HostResponsePage({ params }: { params: Promise<{ token: 
 
   return (
     <main className="checkin-screen">
-      <div className="checkin-top-brand"><Image className="checkin-logo" src="/tgm-logo.jpg" alt="TGM" width={200} height={63} priority /></div>
+      <CompanyBrand name={visit?.company_name} logoUrl={visit?.company_logo_url} />
       <section className="checkin-card">
         {loading ? (
           <><h1>One moment</h1><p className="checkin-description">Loading your visitor.</p><span className="spinner" /></>

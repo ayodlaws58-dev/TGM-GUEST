@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Image from "next/image";
+import CompanyBrand from "../../../components/CompanyBrand";
 import ChristmasDecor from "../../../components/ChristmasDecor";
 import { useRouter } from "next/navigation";
 import { checkoutVisit, getVisitStatus, type VisitStatus } from "../../../../lib/guests";
@@ -76,7 +76,7 @@ export default function VisitPage({ params }: { params: Promise<{ token: string 
     if (typeof Notification !== "undefined" && Notification.permission === "granted") {
       new Notification("Time to check out?", {
         body: `You've been here for ${hours} hour${hours === 1 ? "" : "s"}. Please check out when you leave.`,
-        icon: "/tgm-logo.jpg",
+        icon: visit?.logo_url || undefined,
         tag: "tgm-checkout-reminder",
       });
     }
@@ -108,7 +108,7 @@ export default function VisitPage({ params }: { params: Promise<{ token: string 
   return (
     <main className="checkin-screen festive">
       <ChristmasDecor />
-      <div className="checkin-top-brand"><Image className="checkin-logo" src="/tgm-logo.jpg" alt="TGM Marchnata" width={200} height={63} priority /></div>
+      <CompanyBrand name={visit?.company_name} logoUrl={visit?.logo_url} />
       <section className="checkin-card">
         {loading ? (
           <><h1>One moment</h1><p className="checkin-description">Loading your visit.</p><span className="spinner" /></>
@@ -137,7 +137,6 @@ export default function VisitPage({ params }: { params: Promise<{ token: string 
             <div className="visit-stopwatch" role="timer" aria-live="off">{formatElapsed(elapsed)}</div>
             {showReminder && (
               <div className="visit-reminder" role="alert">
-                <Image src="/tgm-logo.jpg" alt="" width={72} height={23} />
                 <span>🔔 You&apos;ve been here {hours} hour{hours === 1 ? "" : "s"}. Remember to check out when you leave.</span>
                 <button type="button" className="text-button" onClick={() => setDismissedHour(hours)}>Dismiss</button>
               </div>

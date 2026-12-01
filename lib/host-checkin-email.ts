@@ -11,6 +11,7 @@ export type HostCheckInEmailData = {
   companyAddress?: string | null;
   logoUrl?: string | null;
   responseYesUrl?: string | null;
+  responseComeInUrl?: string | null;
   responseMaybeUrl?: string | null;
   responseNoUrl?: string | null;
 };
@@ -41,9 +42,12 @@ export function renderHostCheckInEmail(data: HostCheckInEmailData) {
     ? `<p style="margin:0 0 12px;font-size:16px;line-height:1.5;"><strong>Can you meet them? Let reception know with one tap:</strong></p>
           <table width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation" style="margin:0 0 20px;">
             <tr>
-              <td style="padding:0 6px 0 0;width:33%;">${button(data.responseYesUrl!, "Yes, coming now", true)}</td>
-              <td style="padding:0 3px;width:34%;">${button(data.responseMaybeUrl!, "Need a few minutes", false)}</td>
-              <td style="padding:0 0 0 6px;width:33%;">${button(data.responseNoUrl!, "I can't meet", false)}</td>
+              <td style="padding:0 6px 12px 0;width:50%;">${button(data.responseYesUrl!, "Yes, coming now", true)}</td>
+              <td style="padding:0 0 12px 6px;width:50%;">${data.responseComeInUrl ? button(data.responseComeInUrl, "They can come in", true) : ""}</td>
+            </tr>
+            <tr>
+              <td style="padding:0 6px 0 0;width:50%;">${button(data.responseMaybeUrl!, "Need a few minutes", false)}</td>
+              <td style="padding:0 0 0 6px;width:50%;">${button(data.responseNoUrl!, "I can't meet", false)}</td>
             </tr>
           </table>
           <p style="margin:0 0 20px;font-size:13px;line-height:1.5;color:#666666;">You can change your answer from the same links while your visitor is on site.</p>`
@@ -91,6 +95,7 @@ export function renderHostCheckInEmail(data: HostCheckInEmailData) {
     <tr><td align="center" style="padding: 20px;">
       <table width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation" align="center" style="max-width:600px;background-color:#ffffff;border-radius:8px;overflow:hidden;">
         <tr><td style="padding:28px;">
+          ${data.logoUrl ? `<img src="${esc(data.logoUrl)}" alt="${brand}" style="display:block;max-height:48px;max-width:200px;margin:0 0 20px;border:0;"/>` : ""}
           <h1 style="margin:0 0 12px;font-size:28px;line-height:1.4;font-weight:600;">Your visitor has arrived</h1>
           <p style="margin:0 0 20px;font-size:16px;line-height:1.5;">Hi ${host},</p>
           <p style="margin:0 0 20px;font-size:16px;line-height:1.5;"><strong>${visitor}</strong> from <strong>${company}</strong> has checked in and is waiting for you. Please come meet them at reception.</p>
@@ -136,6 +141,7 @@ ${responseBlock}
     "",
     "Can you meet them? Let reception know:",
     data.responseYesUrl ? `Yes, coming now: ${data.responseYesUrl}` : "",
+    data.responseComeInUrl ? `They can come in: ${data.responseComeInUrl}` : "",
     data.responseMaybeUrl ? `Need a few minutes: ${data.responseMaybeUrl}` : "",
     data.responseNoUrl ? `I can't meet: ${data.responseNoUrl}` : "",
     "",

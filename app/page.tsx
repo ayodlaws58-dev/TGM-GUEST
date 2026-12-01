@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from "react";
 import Image from "next/image";
 import type { Session } from "@supabase/supabase-js";
 import { QRCodeSVG } from "qrcode.react";
@@ -37,6 +37,9 @@ import {
   type VisitorReportPeriod,
   type Workspace,
   type HostMessage,
+  getCompanyLogoUrl,
+  removeCompanyLogo,
+  uploadCompanyLogo,
 } from "../lib/guests";
 import HostSearch from "./components/HostSearch";
 import PastReports from "./components/PastReports";
@@ -1184,12 +1187,67 @@ function SettingsPanel({ configured, companyName, onShowQr, onSaveCompanyName, o
       <div className="settings-divider" />
       <div className="connection-instructions"><h3>Reception QR code</h3><p>Visitors submit their details and select a host. They remain pending until an administrator approves them; approval checks them in and sends an email to the host.</p><button className="primary-button settings-qr-button" onClick={onShowQr}><Icon name="qr" size={16} /> Show reception QR code</button></div>
     </section>
+    {configured && <CompanyLogoManager companyName={companyName} />}
     {configured && <CcEmailManager />}
     <ReceptionTeam configured={configured} />
     <EmployeeDirectory configured={configured} onHostsChanged={onHostsChanged} />
     {configured && <Todos />}
     <section className="panel settings-card local-data-card"><div className="settings-heading"><span className="settings-status-icon local"><Icon name="users" size={20} /></span><div><h2>Daily visitor history</h2><p>Visitor log entries keep each office visit separate, including repeat visitors. The overview displays check-ins for today.</p></div></div></section>
   </>;
+}
+
+function CompanyLogoManager({ companyName }: { companyName: string }) {
+  const [logoUrl, setLogoUrl] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => { getCompanyLogoUrl().then(setLogoUrl).catch(() => setLogoUrl(null)); }, []);
+
+  async function handleFile(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    setBusy(true);
+    setError("");
+    try {
+      setLogoUrl(await uploadCompanyLogo(file));
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to upload the logo.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleRemove() {
+    setBusy(true);
+    setError("");
+    try {
+      await removeCompanyLogo();
+      setLogoUrl(null);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to remove the logo.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return <section className="panel settings-card">
+    <div className="settings-heading"><span className="settings-status-icon"><Icon name="qr" size={20} /></span><div><h2>Check-in branding</h2><p>Visitors and hosts see this at the top of your check-in pages and host emails. Without a logo, your company name is shown.</p></div></div>
+    <div className="settings-divider" />
+    <div className="logo-manager">
+      <div className="logo-preview">{logoUrl
+        ? <img src={logoUrl} alt={`${companyName} logo`} />
+        : <span className="company-wordmark">{companyName || "Your company"}</span>}</div>
+      <div className="logo-actions">
+        <input ref={inputRef} type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={handleFile} />
+        <button className="secondary-button" type="button" disabled={busy} onClick={() => inputRef.current?.click()}>{busy ? "Saving…" : logoUrl ? "Replace logo" : "Upload logo"}</button>
+        {logoUrl && <button className="text-button" type="button" disabled={busy} onClick={handleRemove}>Remove</button>}
+        <small>PNG, JPG or WebP, up to 1 MB. A wide logo on a transparent background looks best.</small>
+      </div>
+    </div>
+    {error && <p className="form-error" role="alert">{error}</p>}
+  </section>;
 }
 
 function Todos() {

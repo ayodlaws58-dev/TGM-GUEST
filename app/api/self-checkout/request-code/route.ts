@@ -65,7 +65,7 @@ export async function POST(request: Request) {
   const { error: emailError } = await resend.emails.send({
     from: resendFromEmail,
     to: [email],
-    subject: "Your TGM Check-in checkout code",
+    subject: "Your visitor checkout code",
     text: [
       `Hello ${challenge.visitor_name},`,
       "",

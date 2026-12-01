@@ -1,12 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import Image from "next/image";
+import CompanyBrand from "../../components/CompanyBrand";
 import ChristmasDecor from "../../components/ChristmasDecor";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  getReceptionCompanyName,
+  getReceptionCompany,
   getVisitStatus,
   listReceptionHosts,
   registerVisitor,
@@ -29,6 +29,7 @@ export default function CheckInPage({ params }: { params: Promise<{ token: strin
   const router = useRouter();
   const [token, setToken] = useState("");
   const [companyName, setCompanyName] = useState("");
+  const [companyLogo, setCompanyLogo] = useState<string | null>(null);
   const [hosts, setHosts] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -39,11 +40,11 @@ export default function CheckInPage({ params }: { params: Promise<{ token: strin
   useEffect(() => {
     let active = true;
     params.then(async ({ token: receptionToken }) => {
-      const [name, hostNames] = await Promise.all([
-        getReceptionCompanyName(receptionToken),
+      const [company, hostNames] = await Promise.all([
+        getReceptionCompany(receptionToken),
         listReceptionHosts(receptionToken),
       ]);
-      if (!name) throw new Error("This reception QR code is invalid. Please ask the front desk for help.");
+      if (!company) throw new Error("This reception QR code is invalid. Please ask the front desk for help.");
       const savedVisit = window.localStorage.getItem(`tgm-visit:${receptionToken}`);
       if (savedVisit) {
         const visit = await getVisitStatus(savedVisit).catch(() => null);
@@ -59,7 +60,8 @@ export default function CheckInPage({ params }: { params: Promise<{ token: strin
       }
       if (active) {
         setToken(receptionToken);
-        setCompanyName(name);
+        setCompanyName(company.company_name);
+        setCompanyLogo(company.logo_url);
         setHosts(hostNames);
       }
     }).catch((cause: unknown) => {
@@ -147,7 +149,7 @@ export default function CheckInPage({ params }: { params: Promise<{ token: strin
   return (
     <main className="checkin-screen festive">
       <ChristmasDecor />
-      <div className="checkin-top-brand"><Image className="checkin-logo" src="/tgm-logo.jpg" alt="TGM Marchnata" width={200} height={63} priority /></div>
+      <CompanyBrand name={companyName} logoUrl={companyLogo} />
       <section className="checkin-card">
         <div className={`checkin-symbol ${receipt ? "success" : ""}`}><span>{receipt ? "✓" : "✳"}</span></div>
         <p className="eyebrow">{loading ? "COMPANY VISITOR CHECK-IN" : companyName.toUpperCase() || "COMPANY VISITOR CHECK-IN"}</p>
