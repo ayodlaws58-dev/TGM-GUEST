@@ -44,6 +44,7 @@ import {
 import HostSearch from "./components/HostSearch";
 import PastReports from "./components/PastReports";
 import { ColumnChart, DonutChart, RankedBars, ShareLegend, type DonutSegment } from "./components/Charts";
+import CompanyBreakdown from "./components/CompanyBreakdown";
 import { getTheme, applyThemeToDocument, getCurrentSeason } from "../lib/seasonal-themes";
 
 type IconName = "grid" | "users" | "chart" | "settings" | "search" | "plus" | "arrow" | "check" | "clock" | "close" | "download" | "logout" | "qr";
@@ -1002,7 +1003,7 @@ export default function Home() {
           {notice && <div className="success-banner" role="status"><span>{notice}</span><button className="text-button" onClick={() => setNotice("")}>Dismiss</button></div>}
 
           {page === "Overview" && <>
-            <section className="page-heading"><div><p className="eyebrow">RECEPTION OVERVIEW</p><h1>{greeting}</h1><p className="heading-subtitle">Here&apos;s who&apos;s visiting {companyName || "your office"} today.</p>            </div><div className="heading-actions">{hasSupabaseConfig && accessRole === "admin" && <button className="secondary-button" onClick={sendSummary} disabled={sendingSummary}>{sendingSummary ? "Sending…" : "Email today's summary"}</button>}<button className="primary-button" onClick={() => setShowAdd(true)}><Icon name="plus" size={17} /> Add visitor</button></div></section>
+            <section className="page-heading"><div><p className="eyebrow">RECEPTION OVERVIEW</p><h1>{greeting}</h1><p className="heading-subtitle">{accessRole === "super_admin" || accessRole === "developer" ? "Here’s who’s visiting each company today." : <>Here&apos;s who&apos;s visiting {companyName || "your office"} today.</>}</p>            </div><div className="heading-actions">{hasSupabaseConfig && accessRole === "admin" && <button className="secondary-button" onClick={sendSummary} disabled={sendingSummary}>{sendingSummary ? "Sending…" : "Email today's summary"}</button>}<button className="primary-button" onClick={() => setShowAdd(true)}><Icon name="plus" size={17} /> Add visitor</button></div></section>
             {!hasSupabaseConfig && <div className="demo-note"><span className="demo-note-icon">i</span><span>Demo mode: visitor check-ins are saved in this browser.</span><button onClick={() => setPage("Settings")}>Connect Supabase <Icon name="arrow" size={13} /></button></div>}
             {stats.pending > 0 && <button className="pending-banner" onClick={() => { setPage("Visitors"); setFilter("pending_approval"); }}><span>{stats.pending} visitor{stats.pending === 1 ? "" : "s"} waiting for approval</span><span>Review arrivals <Icon name="arrow" size={14} /></span></button>}
             <section className="reception-banner"><div className="reception-icon"><Icon name="qr" size={22} /></div><div className="reception-info"><span className="event-kicker">YOUR FRONT DESK CHECK-IN</span><h2>One QR for every visitor</h2><p>Display this code at reception. Visitors submit their details for admin approval.</p></div><button className="reception-cta" onClick={() => setShowQr(true)}>Show QR code <Icon name="arrow" size={14} /></button><div className="banner-decoration banner-decoration-one" /><div className="banner-decoration banner-decoration-two" /></section>
@@ -1012,6 +1013,9 @@ export default function Home() {
               <StatCard label="Currently on site" value={stats.onSite} caption="Visitors still in the office" icon="check" color="mint" trend="On site" />
               <StatCard label="Checked out" value={stats.checkedOut} caption="Visits completed today" icon="clock" color="peach" trend="Departed" />
             </section>
+            {accessRole === "super_admin" || accessRole === "developer"
+              ? <CompanyBreakdown guests={guests} workspaces={workspaces} loading={loading} />
+              : <>
             <section className="dashboard-grid">
               <div className="panel arrivals-panel">
                 <div className="panel-heading"><div><h2>Today&apos;s arrivals</h2><p>Visitor check-ins by hour</p></div></div>
@@ -1021,6 +1025,7 @@ export default function Home() {
               <div className="panel checkin-panel"><div className="panel-heading"><div><h2>Who&apos;s in the office</h2><p>Live visitor status</p></div><span className="live-small"><i /> {hasSupabaseConfig ? realtimeConnected ? "Live" : "Connecting" : "Demo"}</span></div><div className="donut-wrap"><DonutChart segments={presenceSegments} centerValue={stats.onSite} centerLabel="on site now" /></div><ShareLegend segments={presenceSegments} /></div>
             </section>
             <GuestTable guests={filteredGuests.slice(0, 5)} loading={loading} query={query} setQuery={setQuery} filter={filter} setFilter={setFilter} onAdd={() => setShowAdd(true)} onStatus={changeStatus} onApprove={approveVisitor} approvingId={approvingId} canNotifyHost={hasSupabaseConfig} onSeeAll={() => setPage("Visitors")} />
+              </>}
           </>}
 
           {page === "Visitors" && <><section className="page-heading"><div><p className="eyebrow">TODAY&apos;S VISITOR LOG</p><h1>Visitors</h1><p className="heading-subtitle">Review arrivals, approve visitors, and manage who is on site.</p></div><button className="primary-button" onClick={() => setShowAdd(true)}><Icon name="plus" size={17} /> Add visitor</button></section><GuestTable guests={filteredGuests} loading={loading} query={query} setQuery={setQuery} filter={filter} setFilter={setFilter} onAdd={() => setShowAdd(true)} onStatus={changeStatus} onApprove={approveVisitor} approvingId={approvingId} canNotifyHost={hasSupabaseConfig} /></>}

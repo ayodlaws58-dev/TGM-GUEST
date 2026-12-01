@@ -8,6 +8,7 @@ export const VISIT_PURPOSES = ["Meeting", "Interview", "Delivery", "Client visit
 
 export type Guest = {
   id: string;
+  owner_id?: string;
   name: string;
   email: string | null;
   phone: string | null;
@@ -220,7 +221,7 @@ export async function listGuests(period: VisitorReportPeriod = "daily"): Promise
   const ownerId = await companyScope(client);
   let request = client
     .from("guests")
-    .select("id, name, email, phone, company, host_name, host_id, purpose, status, checked_in_at, checked_out_at, checkout_method, host_notified_at, host_response, host_response_note, host_response_at, created_at")
+    .select("id, owner_id, name, email, phone, company, host_name, host_id, purpose, status, checked_in_at, checked_out_at, checkout_method, host_notified_at, host_response, host_response_note, host_response_at, created_at")
     .gte("created_at", start)
     .lt("created_at", end);
   if (ownerId) request = request.eq("owner_id", ownerId);

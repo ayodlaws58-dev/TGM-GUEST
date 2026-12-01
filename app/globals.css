@@ -588,3 +588,30 @@ tbody tr:last-child td { border-bottom: 0; }
 .logo-preview .company-wordmark { font-size: 18px; }
 .logo-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .logo-actions small { flex-basis: 100%; color: var(--muted); font-size: 10px; }
+
+/* Platform (developer / super admin) overview: today's check-ins per company */
+.legend-pending { background: var(--red); }
+.donut-seg.legend-pending { stroke: var(--red); }
+.company-breakdown { margin-top: 14px; }
+.company-breakdown-heading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px; margin-bottom: 10px; }
+.company-breakdown-heading h2 { margin: 0; font-family: Manrope, sans-serif; font-size: 15px; letter-spacing: -.3px; }
+.company-breakdown-heading p { margin: 0; color: var(--muted); font-size: 10px; }
+.company-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.company-card { display: flex; min-width: 0; flex-direction: column; gap: 12px; padding: 16px; }
+.company-card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.company-card-head h3 { overflow: hidden; margin: 0; font-family: Manrope, sans-serif; font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+.company-card-head span { flex: none; color: var(--muted); font-size: 10px; font-variant-numeric: tabular-nums; }
+.company-card-chart { display: grid; grid-template-columns: 118px 1fr; align-items: center; gap: 14px; }
+.company-card-chart .share-legend { padding-top: 0; border-top: 0; }
+.company-visitors { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; border-top: 1px solid #f0f0f2; }
+.company-visitors li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 0; border-bottom: 1px solid #f5f5f7; }
+.company-visitor-name { display: flex; min-width: 0; flex-direction: column; }
+.company-visitor-name strong, .company-visitor-name small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.company-visitor-name strong { color: var(--ink); font-size: 10px; font-weight: 600; }
+.company-visitor-name small { color: var(--muted); font-size: 8.5px; }
+.company-visitor-meta { display: flex; flex: none; align-items: center; gap: 8px; }
+.company-visitor-meta small { min-width: 44px; color: var(--muted); font-size: 8.5px; text-align: right; font-variant-numeric: tabular-nums; }
+.company-more { margin: 0; color: var(--muted); font-size: 9px; }
+.company-quiet { margin: 12px 0 0; color: var(--muted); font-size: 10px; }
+.company-quiet strong { color: var(--gray-text); font-weight: 600; }
+.company-empty { padding: 18px; color: var(--muted); font-size: 11px; text-align: center; }
