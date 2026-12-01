@@ -7,7 +7,7 @@ alter table public.workspaces
 
 -- Public bucket: logos are shown to anonymous visitors. SVG is excluded because it can carry script.
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-values ('company-logos', 'company-logos', true, 1048576, array['image/png', 'image/jpeg', 'image/webp'])
+values ('company-logos', 'company-logos', true, 5242880, array['image/png', 'image/jpeg', 'image/webp'])
 on conflict (id) do nothing;
 
 -- A company admin may only write inside the folder named after their own account (= their workspace key).

@@ -279,7 +279,7 @@ tbody tr:last-child td { border-bottom: 0; }
 .full-button { width: 100%; min-height: 39px; }
 .auth-toggle { justify-content: center; width: 100%; margin-top: 16px; }
 
-.loading-screen, .auth-screen, .checkin-screen { display: flex; min-height: 100vh; align-items: center; justify-content: center; background: #f8f8fb; }
+.loading-screen, .auth-screen, .checkin-screen { display: flex; min-height: 100vh; align-items: center; justify-content: center; background: transparent; }
 .loading-screen { gap: 9px; color: #777985; font-size: 12px; }
 .auth-card { width: min(100% - 32px, 390px); padding: 31px; border: 1px solid #a80c0c; border-radius: 12px; background: #fff; box-shadow: 0 8px 32px #24273a0a; }
 .auth-card > .brand-mark { margin-bottom: 20px; }

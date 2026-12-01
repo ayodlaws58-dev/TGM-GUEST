@@ -627,7 +627,7 @@ export async function getReceptionCompany(receptionToken: string): Promise<Recep
 
 const LOGO_BUCKET = "company-logos";
 const LOGO_TYPES: Record<string, string> = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp" };
-export const LOGO_MAX_BYTES = 1024 * 1024;
+export const LOGO_MAX_BYTES = 5 * 1024 * 1024;
 
 async function adminUserId(client: NonNullable<ReturnType<typeof getSupabase>>): Promise<string> {
   const userId = (await client.auth.getSession()).data.session?.user.id;
@@ -657,7 +657,7 @@ export async function uploadCompanyLogo(file: File): Promise<string> {
   if (!client) throw new Error("Company logos need Supabase. They are not available in demo mode.");
   const extension = LOGO_TYPES[file.type];
   if (!extension) throw new Error("Use a PNG, JPG or WebP image.");
-  if (file.size > LOGO_MAX_BYTES) throw new Error("The logo must be 1 MB or smaller.");
+  if (file.size > LOGO_MAX_BYTES) throw new Error("The logo must be 5 MB or smaller.");
   const userId = await adminUserId(client);
   const path = `${userId}/logo-${Date.now()}.${extension}`;
   const { error: uploadError } = await client.storage.from(LOGO_BUCKET).upload(path, file, { contentType: file.type, upsert: false });

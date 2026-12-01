@@ -184,8 +184,8 @@ export default function Home() {
     if (currentSeason === "christmas") {
       // Apply Christmas colors to page elements
       const applyChristmasColors = () => {
-        // Change body and main backgrounds
-        document.body.style.background = "linear-gradient(135deg, #0B6623 0%, #C41E3A 50%, #0B6623 100%)";
+        // Keep the snowing GIF as the page background; the green-red gradient only shows while it loads.
+        document.body.style.background = 'url("/snowing.gif") center / cover no-repeat fixed, linear-gradient(135deg, #0B6623 0%, #C41E3A 50%, #0B6623 100%)';
 
         const mainPanel = document.querySelector(".main-panel") as HTMLElement;
         if (mainPanel) {
@@ -195,7 +195,8 @@ export default function Home() {
         // Change content background
         const content = document.querySelector(".content") as HTMLElement;
         if (content) {
-          content.style.background = "rgba(255, 255, 255, 0.95)";
+          // Transparent so the snow shows between the white panels.
+          content.style.background = "transparent";
         }
 
         // Change sidebar
@@ -1248,7 +1249,7 @@ function CompanyLogoManager({ companyName }: { companyName: string }) {
         <input ref={inputRef} type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={handleFile} />
         <button className="secondary-button" type="button" disabled={busy} onClick={() => inputRef.current?.click()}>{busy ? "Saving…" : logoUrl ? "Replace logo" : "Upload logo"}</button>
         {logoUrl && <button className="text-button" type="button" disabled={busy} onClick={handleRemove}>Remove</button>}
-        <small>PNG, JPG or WebP, up to 1 MB. A wide logo on a transparent background looks best.</small>
+        <small>PNG, JPG or WebP, up to 5 MB. A wide logo on a transparent background looks best.</small>
       </div>
     </div>
     {error && <p className="form-error" role="alert">{error}</p>}
